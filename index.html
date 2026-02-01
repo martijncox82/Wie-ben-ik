@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <title>Wie ben ik (Solo)</title>
+  <style>
+    :root{
+      --bg:#0b0b0b; --card:#121212; --muted:#a1a1aa; --text:#f4f4f5;
+      --border:#232323; --btn:#ffffff; --btnText:#0b0b0b; --btn2:#1f1f1f;
+      --danger:#ef4444; --ok:#22c55e;
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background:var(--bg); color:var(--text);
+    }
+    .wrap{max-width:920px; margin:0 auto; padding:18px 16px 40px}
+    h1{margin:10px 0 6px; font-size:34px; letter-spacing:-.02em}
+    .sub{color:var(--muted); margin:0 0 18px; line-height:1.4}
+    .grid{display:grid; gap:12px}
+    @media(min-width:860px){ .grid-2{grid-template-columns: 1.2fr .8fr} }
+    .card{
+      background:var(--card); border:1px solid var(--border); border-radius:var(--radius);
+      padding:16px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between}
+    .pill{padding:6px 10px; border-radius:999px; border:1px solid var(--border); color:var(--muted); font-size:12px}
+    .btn{
+      border:0; border-radius:14px; padding:12px 14px; font-weight:700;
+      background:var(--btn); color:var(--btnText); cursor:pointer;
+    }
+    .btn.secondary{background:var(--btn2); color:var(--text); border:1px solid var(--border)}
+    .btn.danger{background:transparent; color:var(--danger); border:1px solid rgba(239,68,68,.35)}
+    .btn.ok{background:transparent; color:var(--ok); border:1px solid rgba(34,197,94,.35)}
+    .btn:disabled{opacity:.5; cursor:not-allowed}
+    .bigSecret{
+      text-align:center; padding:18px; border-radius:var(--radius);
+      border:1px dashed rgba(255,255,255,.15); background:rgba(255,255,255,.03);
+    }
+    .secretText{font-size:30px; font-weight:900; margin-top:10px}
+    .muted{color:var(--muted)}
+    .label{font-size:12px; color:var(--muted); margin-bottom:6px}
+    select, textarea{
+      width:100%; padding:12px 12px; border-radius:14px;
+      border:1px solid var(--border); background:#0f0f10; color:var(--text);
+      outline:none;
+    }
+    textarea{min-height:140px; resize:vertical}
+    .kpis{display:flex; gap:10px; flex-wrap:wrap}
+    .kpi{flex:1 1 140px; padding:12px; border-radius:14px; border:1px solid var(--border); background:#0f0f10}
+    .kpi .v{font-size:22px; font-weight:900; margin-top:6px}
+    .hr{height:1px; background:var(--border); margin:14px 0}
+    .toast{position:fixed; left:50%; transform:translateX(-50%); bottom:16px;
+      background:#111; border:1px solid var(--border); padding:10px 12px; border-radius:14px; color:var(--text);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35); max-width: 92vw; display:none;
+    }
+    .small{font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <h1>Wie ben ik (Solo)</h1>
+        <p class="sub">Geen account. Werkt offline zodra je ’m toevoegt aan je beginscherm.</p>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="label">Timer</div><div class="v" id="timer">0:00</div></div>
+        <div class="kpi"><div class="label">Vragen</div><div class="v" id="questions">0</div></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top:12px">
+      <div class="card">
+        <div class="row">
+          <div class="pill" id="statusPill">Nog geen woord gekozen</div>
+          <div class="row" style="justify-content:flex-end">
+            <button class="btn secondary" id="toggleTimer">Start</button>
+            <button class="btn secondary" id="qMinus">-1 vraag</button>
+            <button class="btn" id="qPlus">+1 vraag</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="bigSecret">
+          <div class="muted small">Geheime identiteit</div>
+          <div class="secretText" id="secretText">—</div>
+          <div class="muted small" id="secretHint" style="margin-top:10px">Tik op “Bekijk” om te zien wie je bent.</div>
+          <div class="row" style="justify-content:center; margin-top:14px">
+            <button class="btn secondary" id="revealBtn">Bekijk</button>
+            <button class="btn secondary" id="hideBtn" disabled>Verbergen</button>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <button class="btn ok" id="guessedBtn">Geraden ✅</button>
+          <button class="btn secondary" id="newWordBtn">Nieuw woord</button>
+          <button class="btn danger" id="resetBtn">Reset</button>
+        </div>
+
+        <p class="muted small" style="margin:12px 0 0; line-height:1.4">
+          Tip: begin met brede ja/nee-vragen (“Ben ik echt?”, “Ben ik fictief?”, “Ben ik bekend van sport/film?”).
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="row" style="align-items:flex-start">
+          <div style="flex:1">
+            <div class="label">Categorie</div>
+            <select id="category"></select>
+          </div>
+          <div style="width:170px">
+            <div class="label">Uniek</div>
+            <select id="unique">
+              <option value="1">Ja (geen herhaling)</option>
+              <option value="0">Nee (mag herhalen)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="hr"></div>
+
+        <div class="row" style="align-items:flex-end">
+          <div style="flex:1">
+            <div class="label">Eigen lijst (optioneel, 1 per regel)</div>
+          </div>
+          <button class="btn secondary" id="useCustomBtn">Gebruik eigen lijst</button>
+        </div>
+        <textarea id="customList" placeholder="Bijv:
+Taylor Swift
+Lionel Messi
+Albert Einstein" style="margin-top:8px"></textarea>
+
+        <div class="hr"></div>
+
+        <div class="row">
+          <button class="btn" id="pickBtn">Kies woord</button>
+          <div class="pill" id="poolPill">Pool: 0</div>
+        </div>
+
+        <p class="muted small" style="margin:12px 0 0; line-height:1.4">
+          Installeren: open deze site in Safari/Chrome → Deel/⋮ → “Zet op beginscherm”.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const PRESETS = {
+    "makkelijk": {
+      title: "Makkelijk (familie)",
+      items: ["Brandweerman","Dokter","Politieagent","Bakster","Tandarts","Piloot","Leraar","Zanger","Voetballer","Chef-kok","Dierenarts","Prinses","Ridder","Superheld","Detective","Postbode","Schilder","Tuinier","Programmeur","Fotograaf"]
+    },
+    "film-tv": {
+      title: "Film & TV",
+      items: ["Harry Potter","Hermelien Griffel","Darth Vader","Yoda","James Bond","Indiana Jones","Wonder Woman","Spider-Man","Sherlock Holmes","The Joker","Walter White","Daenerys Targaryen","Elsa (Frozen)","Jack Sparrow","Batman","Homer Simpson","Wednesday Addams","Barbie","Ken","Mr. Bean"]
+    },
+    "bekende-nederlanders": {
+      title: "Bekende Nederlanders",
+      items: ["Max Verstappen","Doutzen Kroes","Armin van Buuren","André Rieu","Louis van Gaal","Anouk","Koning Willem-Alexander","Koningin Máxima","Humberto Tan","Eva Jinek","Frenkie de Jong","Virgil van Dijk","Irene Schouten","Carice van Houten","NikkieTutorials","Rico Verhoeven"]
+    }
+  };
+
+  const LS_KEY = "wie-ben-ik-solo-v1";
+  const state = {
+    category: "makkelijk",
+    useCustom: false,
+    customList: "",
+    unique: true,
+    used: [],
+    secret: null,
+    revealed: false,
+    questions: 0,
+    seconds: 0,
+    running: false,
+    status: "Nog geen woord gekozen",
+    solved: false
+  };
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(LS_KEY);
+      if(!raw) return;
+      const saved = JSON.parse(raw);
+      Object.assign(state, saved);
+    }catch(e){}
+  }
+  function save(){
+    localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }
+
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.style.display = "block";
+    clearTimeout(window.__t);
+    window.__t = setTimeout(()=> el.style.display="none", 2200);
+  }
+  function dedupe(list){
+    const out=[]; const seen=new Set();
+    for(const x of list){
+      const t=(x||"").trim();
+      if(!t) continue;
+      const k=t.toLowerCase();
+      if(seen.has(k)) continue;
+      seen.add(k); out.push(t);
+    }
+    return out;
+  }
+  function pool(){
+    const base = state.useCustom ? dedupe(state.customList.split(/\r?\n/)) : PRESETS[state.category].items;
+    return dedupe(base);
+  }
+  function pickWord(){
+    const p = pool();
+    if(p.length===0){ toast("Pool is leeg"); return null; }
+    if(!state.unique) return p[Math.floor(Math.random()*p.length)];
+    const unused = p.filter(x => !state.used.includes(x));
+    if(unused.length===0){
+      state.used = [];
+      save();
+      return pickWord();
+    }
+    return unused[Math.floor(Math.random()*unused.length)];
+  }
+  function formatTime(total){
+    const m=Math.floor(total/60);
+    const s=total%60;
+    return m + ":" + String(s).padStart(2,"0");
+  }
+
+  const elCategory = document.getElementById("category");
+  const elUnique = document.getElementById("unique");
+  const elCustom = document.getElementById("customList");
+  const elUseCustomBtn = document.getElementById("useCustomBtn");
+  const elPoolPill = document.getElementById("poolPill");
+
+  const elTimer = document.getElementById("timer");
+  const elQuestions = document.getElementById("questions");
+  const elStatus = document.getElementById("statusPill");
+  const elSecretText = document.getElementById("secretText");
+  const elSecretHint = document.getElementById("secretHint");
+
+  const revealBtn = document.getElementById("revealBtn");
+  const hideBtn = document.getElementById("hideBtn");
+  const pickBtn = document.getElementById("pickBtn");
+  const newWordBtn = document.getElementById("newWordBtn");
+  const guessedBtn = document.getElementById("guessedBtn");
+  const resetBtn = document.getElementById("resetBtn");
+
+  const qPlus = document.getElementById("qPlus");
+  const qMinus = document.getElementById("qMinus");
+  const toggleTimer = document.getElementById("toggleTimer");
+
+  function render(){
+    elCategory.innerHTML = Object.entries(PRESETS).map(([k,v]) =>
+      `<option value="${k}">${v.title}</option>`
+    ).join("");
+    elCategory.value = state.category;
+
+    elUnique.value = state.unique ? "1" : "0";
+    elCustom.value = state.customList || "";
+    elUseCustomBtn.textContent = state.useCustom ? "Gebruik presets" : "Gebruik eigen lijst";
+
+    const p = pool();
+    elPoolPill.textContent = "Pool: " + p.length;
+
+    elTimer.textContent = formatTime(state.seconds);
+    elQuestions.textContent = state.questions;
+    elStatus.textContent = state.status;
+
+    if(!state.secret){
+      elSecretText.textContent = "—";
+      elSecretHint.textContent = "Tik op “Kies woord” om te beginnen.";
+      revealBtn.disabled = true;
+      hideBtn.disabled = true;
+    }else{
+      revealBtn.disabled = state.revealed;
+      hideBtn.disabled = !state.revealed;
+      elSecretText.textContent = state.revealed ? state.secret : "••••••••";
+      elSecretHint.textContent = state.revealed ? "Onthoud ‘m en tik op Verbergen." : "Tik op “Bekijk” om te zien wie je bent.";
+    }
+
+    toggleTimer.textContent = state.running ? "Pauze" : "Start";
+    guessedBtn.textContent = state.solved ? "Heropen ↩︎" : "Geraden ✅";
+    pickBtn.disabled = !!state.secret;
+  }
+
+  elCategory.addEventListener("change", () => {
+    state.category = elCategory.value;
+    state.useCustom = false;
+    state.status = "Categorie gewijzigd";
+    save(); render();
+  });
+
+  elUnique.addEventListener("change", () => {
+    state.unique = elUnique.value === "1";
+    state.status = state.unique ? "Uniek: aan" : "Uniek: uit";
+    save(); render();
+  });
+
+  elCustom.addEventListener("input", () => {
+    state.customList = elCustom.value;
+    state.status = "Eigen lijst bijgewerkt";
+    save(); render();
+  });
+
+  elUseCustomBtn.addEventListener("click", () => {
+    state.useCustom = !state.useCustom;
+    state.status = state.useCustom ? "Eigen lijst actief" : "Presets actief";
+    save(); render();
+  });
+
+  pickBtn.addEventListener("click", () => {
+    const w = pickWord();
+    if(!w) return;
+    state.secret = w;
+    if(state.unique) state.used = [...new Set([...state.used, w])];
+    state.revealed = false;
+    state.questions = 0;
+    state.seconds = 0;
+    state.running = false;
+    state.solved = false;
+    state.status = "Woord gekozen";
+    save(); render();
+    toast("Woord gekozen ✅");
+  });
+
+  newWordBtn.addEventListener("click", () => {
+    state.secret = null;
+    state.revealed = false;
+    state.questions = 0;
+    state.seconds = 0;
+    state.running = false;
+    state.solved = false;
+    state.status = "Kies een nieuw woord";
+    save(); render();
+  });
+
+  revealBtn.addEventListener("click", () => {
+    if(!state.secret) return;
+    state.revealed = true;
+    state.status = "Bekeken";
+    save(); render();
+  });
+
+  hideBtn.addEventListener("click", () => {
+    state.revealed = false;
+    state.status = "Verborgen";
+    save(); render();
+  });
+
+  qPlus.addEventListener("click", () => {
+    state.questions += 1;
+    save(); render();
+  });
+
+  qMinus.addEventListener("click", () => {
+    state.questions = Math.max(0, state.questions - 1);
+    save(); render();
+  });
+
+  toggleTimer.addEventListener("click", () => {
+    state.running = !state.running;
+    state.status = state.running ? "Timer loopt" : "Timer pauze";
+    save(); render();
+  });
+
+  guessedBtn.addEventListener("click", () => {
+    state.solved = !state.solved;
+    state.running = false;
+    state.status = state.solved ? "Geraden 🎉" : "Verder spelen";
+    save(); render();
+  });
+
+  resetBtn.addEventListener("click", () => {
+    if(!confirm("Alles resetten?")) return;
+    localStorage.removeItem(LS_KEY);
+    location.reload();
+  });
+
+  setInterval(() => {
+    if(state.running && !state.solved){
+      state.seconds += 1;
+      save();
+      elTimer.textContent = formatTime(state.seconds);
+    }
+  }, 1000);
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    });
+  }
+
+  load();
+  render();
+</script>
+</body>
+</html>
